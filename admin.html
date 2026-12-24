@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản trị - Revit Tools Hub</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .admin-box {
+      max-width: 600px;
+      margin: 40px auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 30px;
+    }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; margin-bottom: 6px; color: #fff; font-size: 0.9rem; }
+    .form-group input, .form-group textarea {
+      width: 100%; padding: 10px 12px; border-radius: 6px;
+      border: 1px solid var(--border-color); background: var(--bg-main);
+      color: #fff; font-size: 0.95rem; outline: none;
+    }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
+    .btn-submit {
+      width: 100%; padding: 12px; background: var(--accent); color: #fff;
+      border: none; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer;
+    }
+    .btn-submit:disabled { background: #555; cursor: not-allowed; }
+    #statusMsg { margin-top: 15px; text-align: center; font-size: 0.9rem; }
+    .tool-list-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px; border-bottom: 1px solid var(--border-color);
+    }
+    .btn-delete {
+      background: #d93025; color: #fff; border: none; padding: 6px 12px;
+      border-radius: 4px; cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-delete:hover { background: #b02218; }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="logo">Revit<span>Tools</span> Admin</div>
+      <nav>
+        <a href="index.html" class="btn-outline">← Về Trang Chủ</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Khung khóa mật khẩu -->
+    <div id="loginBox" class="admin-box" style="max-width: 400px; text-align: center;">
+      <h2 style="color: #fff; margin-bottom: 16px;">Xác thực Quản trị viên</h2>
+      <div class="form-group">
+        <input type="password" id="adminPassInput" placeholder="Nhập mật khẩu quản trị...">
+      </div>
+      <button id="loginBtn" class="btn-submit">Mở khóa</button>
+      <p id="loginErr" style="color: #f48771; margin-top: 10px; font-size: 0.85rem;"></p>
+    </div>
+
+    <!-- Nội dung quản trị (ẩn cho đến khi nhập đúng mật khẩu) -->
+    <div id="adminPanel" style="display: none;">
+      <div class="admin-box">
+        <h2 style="color: #fff; margin-bottom: 20px;">Đăng tải Tool mới</h2>
+        <form id="uploadForm">
+          <div class="form-group">
+            <label>Tên Tool *</label>
+            <input type="text" id="toolName" placeholder="VD: Auto Rebar Tag" required>
+          </div>
+          <div class="form-group">
+            <label>Phiên bản Tool *</label>
+            <input type="text" id="toolVersion" placeholder="VD: v1.0.0" required>
+          </div>
+          <div class="form-group">
+            <label>Phiên bản Revit hỗ trợ *</label>
+            <input type="text" id="revitVersions" placeholder="VD: Revit 2021 - 2025" required>
+          </div>
+          <div class="form-group">
+            <label>Mô tả chức năng *</label>
+            <textarea id="toolDesc" rows="3" placeholder="Mô tả ngắn gọn công dụng của tool..." required></textarea>
+          </div>
+          <div class="form-group">
+            <label>File bộ cài (.exe, .msi, .zip) *</label>
+            <input type="file" id="toolFile" accept=".exe,.msi,.zip,.rar" required>
+          </div>
+          <button type="submit" id="submitBtn" class="btn-submit">Đăng tải lên hệ thống</button>
+          <div id="statusMsg"></div>
+        </form>
+      </div>
+
+      <!-- Danh sách tool hiện có để xóa -->
+      <div class="admin-box">
+        <h3 style="color: #fff; margin-bottom: 15px;">Quản lý Tool đã đăng</h3>
+        <div id="adminToolList"><p style="color: var(--text-muted);">Đang tải...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ADMIN_PASS = 'matkhau123'; // Đổi mật khẩu của bạn tại đây
+    const SUPABASE_URL = 'https://' + 'qylljasvbnvfexbhforp' + '.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_f7M_PwyRZV-pes61O0Ft2Q_160HhBlX';
+
+    // Xử lý đăng nhập đơn giản
+    const loginBox = document.getElementById('loginBox');
+    const adminPanel = document.getElementById('adminPanel');
+    const loginBtn = document.getElementById('loginBtn');
+    const passInput = document.getElementById('adminPassInput');
+
+    function unlockAdmin() {
+      loginBox.style.display = 'none';
+      adminPanel.style.display = 'block';
+      sessionStorage.setItem('isAdmin', 'true');
+      loadAdminTools();
+    }
+
+    if (sessionStorage.getItem('isAdmin') === 'true') {
+      unlockAdmin();
+    }
+
+    loginBtn.addEventListener('click', () => {
+      if (passInput.value === ADMIN_PASS) {
+        unlockAdmin();
+      } else {
+        document.getElementById('loginErr').textContent = 'Sai mật khẩu!';
+      }
+    });
+
+    passInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') loginBtn.click();
+    });
+
+    // Tải danh sách tool để quản lý
+    async function loadAdminTools() {
+      const listDiv = document.getElementById('adminToolList');
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/tools?select=*&order=created_at.desc`, {
+        headers: { 'apikey': SUPABASE_KEY }
+      });
+      const tools = await res.json();
+      if (!tools || tools.length === 0) {
+        listDiv.innerHTML = '<p style="color: var(--text-muted);">Chưa có tool nào.</p>';
+        return;
+      }
+      listDiv.innerHTML = tools.map(t => `
+        <div class="tool-list-item">
+          <div>
+            <strong style="color: #fff;">${t.name}</strong> <span style="color: var(--text-muted); font-size: 0.85rem;">(${t.version})</span>
+          </div>
+          <button class="btn-delete" onclick="deleteTool(${t.id})">Xóa</button>
+        </div>
+      `).join('');
+    }
+
+    // Xóa tool khỏi database
+    async function deleteTool(id) {
+      if (!confirm('Bạn có chắc muốn xóa tool này khỏi trang chủ?')) return;
+      await fetch(`${SUPABASE_URL}/rest/v1/tools?id=eq.${id}`, {
+        method: 'DELETE',
+        headers: { 'apikey': SUPABASE_KEY }
+      });
+      loadAdminTools();
+    }
+
+    // Upload tool mới
+    const form = document.getElementById('uploadForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusMsg = document.getElementById('statusMsg');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = document.getElementById('toolFile').files[0];
+      if (!file) return;
+
+      submitBtn.disabled = true;
+      statusMsg.style.color = '#4fc1ff';
+      statusMsg.textContent = 'Đang tải file bộ cài lên Supabase Storage...';
+
+      try {
+        const safeFileName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/tool-installers/${safeFileName}`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Content-Type': file.type || 'application/octet-stream'
+          },
+          body: file
+        });
+
+        if (!uploadRes.ok) throw new Error(await uploadRes.text());
+
+        const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/tool-installers/${safeFileName}`;
+
+        statusMsg.textContent = 'Đang lưu thông tin vào cơ sở dữ liệu...';
+        const dbRes = await fetch(`${SUPABASE_URL}/rest/v1/tools`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({
+            name: document.getElementById('toolName').value,
+            version: document.getElementById('toolVersion').value,
+            revit_versions: document.getElementById('revitVersions').value,
+            description: document.getElementById('toolDesc').value,
+            download_url: publicUrl
+          })
+        });
+
+        if (!dbRes.ok) throw new Error(await dbRes.text());
+
+        statusMsg.style.color = '#89d185';
+        statusMsg.textContent = 'Đăng tải thành công!';
+        form.reset();
+        loadAdminTools();
+      } catch (err) {
+        statusMsg.style.color = '#f48771';
+        statusMsg.textContent = 'Lỗi: ' + err.message;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

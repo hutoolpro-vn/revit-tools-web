@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Revit Tools Hub - Kho Tiện Ích Tự Động Hóa BIM</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="logo">Revit<span>Tools</span></div>
+      <nav>
+        <a href="#tools">Danh sách Tool</a>
+        <a href="admin.html" class="btn-outline">Quản trị</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Tăng tốc quy trình làm việc trên <span>Autodesk Revit</span></h1>
+      <p>Tổng hợp các Add-in tự động hóa giúp giảm thao tác lặp lại, chuẩn hóa mô hình và tối ưu hiệu suất triển khai dự án.</p>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Tìm kiếm tên tool, chức năng (VD: Đánh số, Xuất khối lượng...)">
+      </div>
+    </div>
+  </section>
+
+  <main id="tools" class="container">
+    <div class="section-header">
+      <h2>Bộ cài đặt hiện có</h2>
+      <span id="toolCount" class="badge">Đang tải...</span>
+    </div>
+    <div id="toolGrid" class="tool-grid"></div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>© 2026 Revit Tools Hub. Chia sẻ giải pháp tự động hóa BIM.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
